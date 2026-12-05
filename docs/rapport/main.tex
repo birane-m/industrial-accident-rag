@@ -1,0 +1,37 @@
+% Rapport technique du projet industrial-accident-rag.
+% Compiler ce fichier avec pdfLaTeX, deux fois (pour le sommaire), ou avec latexmk -pdf.
+\documentclass[11pt,a4paper]{report}
+\input{preambule}
+
+% Présentation commune des titres non numérotés.
+\newcommand{\titrePreliminaire}[1]{%
+  {\sffamily\color{anthracite}\bfseries\fontsize{24}{29}\selectfont #1\par}%
+  \vspace{5mm}%
+  {\color{terreCuite}\rule{18mm}{1.2pt}\par}%
+  \vspace{8mm}%
+}
+\setcounter{tocdepth}{1}
+
+\begin{document}
+\renewcommand{\contentsname}{Sommaire}
+\renewcommand{\figurename}{Figure}
+\renewcommand{\tablename}{Tableau}
+\input{page_de_garde}
+
+\pagestyle{plain}
+\color{anthracite}
+\setlength{\parskip}{7pt}
+\setlength{\emergencystretch}{2em}
+\fontsize{11}{15}\selectfont
+
+\pagenumbering{roman}
+\pdfbookmark[0]{Sommaire}{sommaire}
+{\setlength{\parskip}{0pt}\fontsize{10}{12.5}\selectfont
+\tableofcontents}
+\clearpage
+
+\pagenumbering{arabic}
+\input{sections/01_projet}
+\input{sections/02_donnees}
+\input{references}
+\end{document}

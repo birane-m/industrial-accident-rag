@@ -15,6 +15,16 @@ dist/
 .ruff_cache/
 .ipynb_checkpoints/
 
+# Fichiers intermédiaires LaTeX (le PDF final est copié dans docs/)
+docs/rapport/main.pdf
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
 # Environnement local
 .env
 .vscode/

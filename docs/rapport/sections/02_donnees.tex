@@ -1,0 +1,92 @@
+\section{Données}
+\label{sec:donnees}
+
+\subsection{Source}
+Le projet utilise le jeu de données \textit{Analyse, Recherche et Information sur les
+Accidents ARIA} publié sur data.gouv.fr \cite{aria-datagouv}, sous Licence Ouverte 2.0
+\cite{licence-ouverte}. Il s'agit d'une consolidation des accidents de la base officielle,
+constituée par un contributeur indépendant du BARPI \cite{lou-dupont}~: l'export proposé par
+le site officiel est limité à 500 résultats par recherche. Le fichier utilisé
+(\code{aria.xlsx}, 20,8~Mo) est téléchargé par un script qui vérifie son empreinte SHA-256,
+pour que les résultats restent reproductibles.
+
+Le fichier contient 53\,958 lignes, une par accident, et 19 colonnes. Les accidents
+s'étendent de 1794 à mai 2020~; 94\,\% sont postérieurs à 1990 et 88\,\% ont eu lieu en
+France. L'absence d'événements après 2020 n'est pas gênante pour un usage de retour
+d'expérience.
+
+\subsection{Contenu}
+Le tableau~\ref{tab:colonnes} présente les colonnes utilisées par le projet.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l L r@{}}
+\toprule
+Colonne & Contenu & Renseignée \\
+\midrule
+Numéro ARIA & identifiant de l'accident & 100\,\% \\
+Titre, Date, Pays & description sommaire & 100\,\% \\
+Contenu & récit de l'accident, en français & 100\,\% \\
+Adresse web & lien vers la fiche officielle & 100\,\% \\
+Type évènement & incendie, explosion, rejet de matières dangereuses... (27 labels) & 98\,\% \\
+Matière & substances en cause, avec leur numéro CAS & 96\,\% \\
+Equipements & équipements en cause (151 labels) & 50\,\% \\
+Causes premières & perturbations à l'origine de l'accident (47 labels) & 50\,\% \\
+Causes profondes & facteurs organisationnels et humains (23 labels) & 48\,\% \\
+Echelle & échelle européenne des accidents industriels (quatre indices) & 100\,\% \\
+\bottomrule
+\end{tabularx}
+\caption{Colonnes utilisées. Les nombres de labels sont ceux obtenus après découpage
+(section~\ref{sec:preparation}).}
+\label{tab:colonnes}
+\end{table}
+
+\textbf{Les récits} sont courts~: 59 mots en médiane, moins de 18 mots pour 10\,\% d'entre
+eux, 200 mots ou plus pour 10\,\%, et 854 mots au maximum. Ils tiennent largement dans le
+contexte des modèles d'\textit{embeddings} utilisés, et il n'est donc pas nécessaire de les
+découper en morceaux~: un récit correspond à un document.
+
+\textbf{Les colonnes classées par les experts} (causes, équipements, types d'événements)
+fournissent une vérité terrain gratuite pour évaluer la recherche~: deux accidents qui
+partagent les mêmes causes ou les mêmes équipements peuvent être considérés comme
+similaires, sans annotation manuelle.
+
+\subsection{Préparation}
+\label{sec:preparation}
+La préparation (\code{src/accident_rag/data.py}) produit un tableau propre au format
+Parquet. Elle comporte quatre opérations.
+
+\begin{itemize}
+  \item \textbf{Nettoyage des récits}~: normalisation Unicode, suppression des espaces
+  insécables, des espaces multiples et des lignes vides qui encadrent chaque récit.
+  \item \textbf{Dédoublonnage}~: un numéro ARIA apparaît deux fois~; une seule ligne est
+  conservée, soit 53\,957 accidents.
+  \item \textbf{Découpage des colonnes à plusieurs labels}~: les labels sont séparés par des
+  virgules, mais certains en contiennent eux-mêmes une, comme «~Perte de confinement ,
+  étanchéité (sans rupture)~» ou «~Traitement mécanique (tour, fraise, laminoir)~». La règle
+  retenue coupe sur une virgule qui n'est ni précédée d'un espace, ni située entre
+  parenthèses. La colonne des substances suit une règle propre~: chaque substance commence
+  par un code entre crochets.
+  \item \textbf{Échelle européenne}~: la valeur brute («~5H, 0En, 0Ec, 6M~») est décomposée
+  en quatre indices de 0 à 6~: conséquences humaines, environnementales, économiques, et
+  quantité de matières dangereuses relâchées.
+\end{itemize}
+
+La colonne \textit{Classe de danger CLP} est conservée en texte brut~: certains de ses
+labels contiennent une virgule suivie d'un espace («~Corrosion, irritation cutanée~»), ce
+qui rend tout découpage automatique ambigu. Elle n'est pas utilisée par la suite.
+
+\subsection{Points d'attention}
+\begin{itemize}
+  \item \textbf{Classement partiel}~: les causes et les équipements ne sont renseignés que
+  pour la moitié des accidents. L'évaluation ne porte que sur ce sous-ensemble.
+  \item \textbf{Labels de niveaux différents}~: la colonne \textit{Causes premières} mêle des
+  catégories générales («~Défauts matériels~») et des sous-catégories plus précises
+  («~Rupture~»). Le niveau retenu pour l'évaluation influe sur les résultats.
+  \item \textbf{Labels peu discriminants}~: deux causes profondes, «~Gestion des risques~» et
+  «~Facteurs organisationnels~», sont présentes dans la grande majorité des accidents
+  classés. Partager ces labels ne suffit pas à rendre deux accidents comparables.
+  \item \textbf{Récits très courts}~: 1\,103 récits comptent moins de dix mots. Ils se prêtent
+  mal à la construction de questions de test.
+\end{itemize}

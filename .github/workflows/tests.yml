@@ -1,0 +1,28 @@
+# Intégration continue : à chaque push et pull request, vérifie le style du code
+# et lance les tests. Les tests n'ont pas besoin des données brutes.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Installer les dépendances
+        run: uv sync --locked
+
+      - name: Vérifier le style (ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Lancer les tests
+        run: uv run pytest

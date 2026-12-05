@@ -1,5 +1,7 @@
 # Recherche d'accidents industriels similaires (RAG sur la base ARIA)
 
+[![Tests](https://github.com/birane-m/industrial-accident-rag/actions/workflows/tests.yml/badge.svg)](https://github.com/birane-m/industrial-accident-rag/actions/workflows/tests.yml)
+
 Avant une opération à risque, un ingénieur sécurité veut savoir si un accident similaire
 s'est déjà produit, pourquoi, et ce qui aurait permis de l'éviter. Ce projet lui permet de
 décrire une situation en français, avec ses propres mots, et retrouve les accidents passés
