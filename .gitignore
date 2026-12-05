@@ -1,0 +1,21 @@
+# Données (téléchargées par scripts/download_data.py, jamais versionnées)
+data/
+*.xlsx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Outils
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Environnement local
+.env
+.vscode/
+.idea/

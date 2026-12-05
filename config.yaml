@@ -1,0 +1,11 @@
+# Configuration du projet. Les chemins sont relatifs à la racine du dépôt.
+
+data:
+  # Fichier aria.xlsx publié sur data.gouv.fr (jeu de données « Analyse, Recherche
+  # et Information sur les Accidents ARIA », Licence Ouverte 2.0).
+  url: https://www.data.gouv.fr/fr/datasets/r/a811a3fb-03b4-458e-aadb-4180dd76a335
+  # Empreinte SHA-256 du fichier : garantit que tout le monde travaille sur les
+  # mêmes données, donc que les résultats d'évaluation sont reproductibles.
+  sha256: 60531f6c31fb8b97d621648f7cee443edfdd9919b2e85717981c0daf575c38ee
+  raw_path: data/raw/aria.xlsx
+  processed_path: data/processed/accidents.parquet
