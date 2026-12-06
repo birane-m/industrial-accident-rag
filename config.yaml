@@ -33,3 +33,14 @@ embeddings:
       # qwen3-embedding attend une consigne devant chaque question, jamais devant les récits.
       # Ses auteurs recommandent de l'écrire en anglais, même pour des textes dans une autre langue.
       query_prefix: "Instruct: Given a description of an industrial situation, retrieve reports of similar past accidents\nQuery: "
+
+generation:
+  model: qwen3:4b-instruct  # modèle de langage servi par Ollama (sans mode réflexion)
+
+evaluation:
+  n_questions: 100        # accidents d'origine tirés au hasard
+  seed: 42                # graine du tirage et de la génération (reproductibilité)
+  min_words: 30           # longueur minimale du récit d'origine
+  questions_path: eval/questions.jsonl
+  results_dir: resultats
+  depth: 100              # résultats demandés à chaque méthode
