@@ -11,6 +11,8 @@ dependencies = [
     "pyyaml>=6.0",
     "bm25s>=0.3.17",
     "pystemmer>=3.1.0",
+    "faiss-cpu>=1.16.1",
+    "ollama>=0.6.5",
 ]
 
 [dependency-groups]

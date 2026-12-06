@@ -16,3 +16,20 @@ retrieval:
     k1: 1.5     # saturation des répétitions d'un mot (valeurs usuelles : 1,2 à 2)
     b: 0.75     # pénalisation des longs documents (0 : aucune, 1 : complète)
     index_dir: data/index/bm25
+
+embeddings:
+  ollama_host: http://localhost:11434
+  batch_size: 32          # récits envoyés à Ollama par requête
+  checkpoint_every: 2048  # sauvegarde sur disque tous les N récits (reprise possible)
+  num_thread: null        # fils de calcul d'Ollama (null : Ollama choisit)
+  index_dir: data/index   # un sous-dossier par modèle : data/index/bge-m3, ...
+  default_model: bge-m3
+  models:
+    bge-m3:
+      name: bge-m3        # nom du modèle dans Ollama
+      query_prefix: ""    # bge-m3 encode questions et récits de la même façon
+    qwen3-embedding:
+      name: qwen3-embedding:0.6b
+      # qwen3-embedding attend une consigne devant chaque question, jamais devant les récits.
+      # Ses auteurs recommandent de l'écrire en anglais, même pour des textes dans une autre langue.
+      query_prefix: "Instruct: Given a description of an industrial situation, retrieve reports of similar past accidents\nQuery: "
