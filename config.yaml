@@ -9,3 +9,10 @@ data:
   sha256: 60531f6c31fb8b97d621648f7cee443edfdd9919b2e85717981c0daf575c38ee
   raw_path: data/raw/aria.xlsx
   processed_path: data/processed/accidents.parquet
+
+retrieval:
+  bm25:
+    stem: true  # racinisation Snowball : « fuite » et « fuites » donnent la même racine
+    k1: 1.5     # saturation des répétitions d'un mot (valeurs usuelles : 1,2 à 2)
+    b: 0.75     # pénalisation des longs documents (0 : aucune, 1 : complète)
+    index_dir: data/index/bm25

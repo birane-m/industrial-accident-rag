@@ -168,6 +168,18 @@ def clean_dataframe(raw: pd.DataFrame) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
+def document_text(df: pd.DataFrame) -> pd.Series:
+    """Texte indexé pour chaque accident : le titre, puis le récit.
+
+    Le titre résume souvent l'accident en quelques mots-clés (« Fuite d'ammoniac dans une
+    laiterie ») : l'ajouter au récit renforce le signal sans allonger beaucoup le document.
+    Toutes les méthodes de recherche indexent ce même texte, pour une comparaison équitable.
+    """
+    titre = df["titre"].fillna("").str.strip().str.rstrip(".")
+    with_title = titre + ". " + df["contenu"]
+    return with_title.where(titre != "", df["contenu"])
+
+
 def save_processed(df: pd.DataFrame, path: Path | str) -> None:
     """Enregistre le tableau propre au format Parquet (garde les listes et les types)."""
     path = Path(path)

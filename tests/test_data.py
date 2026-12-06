@@ -7,6 +7,7 @@ from accident_rag.data import (
     COLUMNS,
     clean_dataframe,
     clean_text,
+    document_text,
     load_processed,
     parse_echelle,
     save_processed,
@@ -150,6 +151,20 @@ def test_clean_dataframe_valeurs(raw):
     assert df.loc[2, "date"] == pd.Timestamp("2010-03-15")
     assert pd.isna(df.loc[1, "date"])
     assert df.loc[2, "echelle_matieres"] == 2
+
+
+def test_document_text():
+    df = pd.DataFrame(
+        {
+            "titre": ["Fuite d'ammoniac.", "", None],
+            "contenu": ["Une vanne fuit.", "Incendie.", "Explosion."],
+        }
+    )
+    assert document_text(df).tolist() == [
+        "Fuite d'ammoniac. Une vanne fuit.",
+        "Incendie.",
+        "Explosion.",
+    ]
 
 
 def test_aller_retour_parquet(raw, tmp_path):
