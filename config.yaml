@@ -51,3 +51,9 @@ evaluation:
   questions_path: eval/questions.jsonl
   results_dir: resultats
   depth: 100              # résultats demandés à chaque méthode
+  faithfulness:
+    n: 30                 # réponses générées puis relues à la main
+    seed: 42
+    answers_path: eval/reponses_fidelite.jsonl
+    review_path: eval/relecture_fidelite.md
+    grid_path: eval/grille_fidelite.csv
