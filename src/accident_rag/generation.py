@@ -1,0 +1,124 @@
+"""Génération de la réponse : un modèle de langage résume les accidents retrouvés.
+
+Le modèle reçoit la situation décrite par l'utilisateur et les accidents retrouvés par la
+recherche. Il doit répondre UNIQUEMENT à partir de ces accidents et citer chacun sous la
+forme [ARIA 12345]. Deux garde-fous sont assurés par le code, pas par le modèle :
+- la liste des sources et leurs liens sont construits à partir des données (jamais inventés) ;
+- chaque numéro cité est vérifié : un numéro absent des accidents fournis est une citation
+  inventée, signalée automatiquement.
+"""
+
+import re
+from collections.abc import Callable, Sequence
+
+SYSTEM_PROMPT = """Tu es un assistant de retour d'expérience pour des ingénieurs sécurité de \
+l'industrie. On te donne une situation décrite par un ingénieur et des accidents passés \
+extraits de la base ARIA du BARPI.
+
+Règles :
+- Appuie-toi UNIQUEMENT sur les accidents fournis. N'ajoute aucun fait, chiffre, date ou \
+cause qui n'y figure pas.
+- Après chaque affirmation, cite l'accident concerné sous la forme [ARIA 12345].
+- Si un accident fourni n'a pas de rapport avec la situation, ne l'utilise pas.
+- Si aucun accident n'est pertinent, dis-le simplement.
+- Réponds en français, de façon concise et factuelle.
+
+Structure de la réponse :
+**Accidents similaires** : une ligne par accident pertinent, ce qui s'est passé.
+**Causes récurrentes** : les causes qui reviennent d'un accident à l'autre, avec leurs sources.
+**Enseignements** : les mesures de prévention que l'on peut tirer de ces accidents, avec \
+leurs sources."""
+
+USER_PROMPT = """Situation : {question}
+
+Accidents trouvés dans la base ARIA :
+
+{context}"""
+
+CITATION_PATTERN = re.compile(r"ARIA\s*(?:n°\s*)?(\d+)", re.IGNORECASE)
+
+
+def _truncate(text: str, max_words: int) -> str:
+    """Coupe un texte trop long (les récits très longs sont rares : 854 mots au maximum)."""
+    words = text.split()
+    return text if len(words) <= max_words else " ".join(words[:max_words]) + " [...]"
+
+
+def format_accident(accident: dict, max_words: int = 600) -> str:
+    """Met en forme un accident pour le contexte du modèle.
+
+    accident : dictionnaire avec numero_aria, titre, date (texte), contenu, et éventuellement
+    causes_premieres et equipements (listes de labels classés par le BARPI).
+    """
+    lines = [f"[ARIA {accident['numero_aria']}] {accident['titre']} ({accident['date']})"]
+    if accident.get("causes_premieres"):
+        lines.append("Causes premières (BARPI) : " + " ; ".join(accident["causes_premieres"]))
+    if accident.get("equipements"):
+        lines.append("Équipements (BARPI) : " + " ; ".join(accident["equipements"]))
+    lines.append("Récit : " + _truncate(accident["contenu"], max_words))
+    return "\n".join(lines)
+
+
+def build_messages(question: str, accidents: Sequence[dict]) -> list[dict]:
+    """Construit la conversation envoyée au modèle : consigne, puis situation et accidents."""
+    context = "\n\n".join(format_accident(accident) for accident in accidents)
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": USER_PROMPT.format(question=question, context=context)},
+    ]
+
+
+def extract_citations(text: str) -> list[int]:
+    """Numéros ARIA cités dans un texte, dans l'ordre d'apparition et sans doublon."""
+    return list(dict.fromkeys(int(number) for number in CITATION_PATTERN.findall(text)))
+
+
+def check_citations(text: str, allowed: Sequence[int]) -> tuple[list[int], list[int]]:
+    """Sépare les citations valides (accidents fournis) des citations inventées."""
+    cited = extract_citations(text)
+    allowed_set = set(allowed)
+    return [n for n in cited if n in allowed_set], [n for n in cited if n not in allowed_set]
+
+
+class OllamaGenerator:
+    """Modèle de langage servi localement par Ollama."""
+
+    def __init__(
+        self,
+        model: str,
+        host: str | None = None,
+        temperature: float = 0.2,
+        num_ctx: int = 8192,
+        timeout: float = 600,
+        client=None,
+    ):
+        """
+        num_ctx : taille de la fenêtre de contexte, en tokens. Par défaut, Ollama s'arrête à
+            4 096 tokens et tronque le début du texte sans avertir : 5 récits longs et la
+            consigne pourraient dépasser cette limite.
+        """
+        self.model = model
+        self.options = {"temperature": temperature, "num_ctx": num_ctx}
+        if client is None:
+            import ollama  # importé ici : les tests peuvent fournir un faux client
+
+            client = ollama.Client(host=host, timeout=timeout)
+        self.client = client
+
+    def generate(self, messages: list[dict], on_token: Callable[[str], None] | None = None) -> str:
+        """Génère la réponse.
+
+        on_token : si fourni, la réponse est reçue morceau par morceau et chaque morceau est
+        transmis à cette fonction dès son arrivée (pour l'afficher au fur et à mesure).
+        """
+        common = {"model": self.model, "messages": messages, "options": self.options}
+        common.update(think=False, keep_alive="10m")  # pas de mode « réflexion »
+        if on_token is None:
+            return self.client.chat(**common).message.content
+
+        pieces = []
+        for chunk in self.client.chat(**common, stream=True):
+            piece = chunk.message.content
+            pieces.append(piece)
+            on_token(piece)
+        return "".join(pieces)

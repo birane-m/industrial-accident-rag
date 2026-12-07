@@ -39,6 +39,10 @@ embeddings:
 
 generation:
   model: qwen3:4b-instruct  # modèle de langage servi par Ollama (sans mode réflexion)
+  temperature: 0.2          # faible : réponses factuelles, peu de variations
+  num_ctx: 8192             # fenêtre de contexte (Ollama s'arrête à 4 096 par défaut)
+  k: 5                      # accidents fournis au modèle
+  retriever: hybride        # méthode de recherche utilisée par l'outil
 
 evaluation:
   n_questions: 100        # accidents d'origine tirés au hasard

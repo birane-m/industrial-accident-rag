@@ -19,59 +19,15 @@ import pandas as pd
 
 from accident_rag.config import load_config, project_path
 from accident_rag.data import load_processed
-from accident_rag.embeddings import OllamaEmbedder
 from accident_rag.evaluation.relevance import LabelRelevance
 from accident_rag.evaluation.runner import evaluate_retriever, random_baseline
-from accident_rag.retrieval.bm25 import BM25Retriever
-from accident_rag.retrieval.dense import DenseRetriever
-from accident_rag.retrieval.hybrid import HybridRetriever
-
-
-def available_methods(config: dict) -> dict:
-    """Associe à chaque méthode disponible une fonction qui charge son moteur de recherche.
-
-    Les moteurs sont chargés une seule fois, puis réutilisés (par exemple par la méthode
-    hybride, qui combine BM25 et bge-m3 déjà chargés).
-    """
-    loaders = {}
-    bm25_dir = project_path(config["retrieval"]["bm25"]["index_dir"])
-    if bm25_dir.exists():
-        loaders["bm25"] = lambda: BM25Retriever.load(bm25_dir)
-
-    settings = config["embeddings"]
-    for key, model in settings["models"].items():
-        directory = project_path(settings["index_dir"]) / key
-        if (directory / "embeddings.npy").exists():
-
-            def load(directory=directory, model=model):
-                embedder = OllamaEmbedder(model["name"], host=settings["ollama_host"])
-                return DenseRetriever.load(directory, embedder, model["query_prefix"])
-
-            loaders[key] = load
-
-    loaded = {}
-
-    def get(name):
-        if name not in loaded:
-            loaded[name] = loaders[name]()
-        return loaded[name]
-
-    methods = {name: (lambda name=name: get(name)) for name in loaders}
-
-    hybrid = config["retrieval"]["hybrid"]
-    if all(name in loaders for name in hybrid["methods"]):
-        methods["hybride"] = lambda: HybridRetriever(
-            [get(name) for name in hybrid["methods"]],
-            rrf_k=hybrid["rrf_k"],
-            depth=config["evaluation"]["depth"],
-        )
-    return methods
+from accident_rag.retrieval.factory import retriever_loaders
 
 
 def main() -> int:
     config = load_config()
     settings = config["evaluation"]
-    methods = available_methods(config)
+    methods = retriever_loaders(config)
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--methods", nargs="+", choices=sorted(methods), default=sorted(methods))
