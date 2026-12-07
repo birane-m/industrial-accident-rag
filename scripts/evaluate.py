@@ -2,15 +2,18 @@
 
 Usage :
     uv run python scripts/evaluate.py                    # toutes les méthodes disponibles
-    uv run python scripts/evaluate.py --methods bm25 bge-m3
+    uv run python scripts/evaluate.py --methods bm25 hybride
+    uv run python scripts/evaluate.py --questions eval/questions_v1.jsonl
 
-Méthodes : bm25, et chaque modèle d'embeddings dont l'index existe dans data/index/.
+Méthodes : bm25, chaque modèle d'embeddings dont l'index existe dans data/index/, et
+« hybride » (fusion RRF des méthodes listées dans config.yaml, section retrieval.hybrid).
 Résultats écrits dans resultats/ : un résumé par méthode et le détail par question.
 """
 
 import argparse
 import sys
 import time
+from pathlib import Path
 
 import pandas as pd
 
@@ -21,14 +24,19 @@ from accident_rag.evaluation.relevance import LabelRelevance
 from accident_rag.evaluation.runner import evaluate_retriever, random_baseline
 from accident_rag.retrieval.bm25 import BM25Retriever
 from accident_rag.retrieval.dense import DenseRetriever
+from accident_rag.retrieval.hybrid import HybridRetriever
 
 
 def available_methods(config: dict) -> dict:
-    """Associe à chaque méthode disponible une fonction qui charge son moteur de recherche."""
-    methods = {}
+    """Associe à chaque méthode disponible une fonction qui charge son moteur de recherche.
+
+    Les moteurs sont chargés une seule fois, puis réutilisés (par exemple par la méthode
+    hybride, qui combine BM25 et bge-m3 déjà chargés).
+    """
+    loaders = {}
     bm25_dir = project_path(config["retrieval"]["bm25"]["index_dir"])
     if bm25_dir.exists():
-        methods["bm25"] = lambda: BM25Retriever.load(bm25_dir)
+        loaders["bm25"] = lambda: BM25Retriever.load(bm25_dir)
 
     settings = config["embeddings"]
     for key, model in settings["models"].items():
@@ -39,7 +47,24 @@ def available_methods(config: dict) -> dict:
                 embedder = OllamaEmbedder(model["name"], host=settings["ollama_host"])
                 return DenseRetriever.load(directory, embedder, model["query_prefix"])
 
-            methods[key] = load
+            loaders[key] = load
+
+    loaded = {}
+
+    def get(name):
+        if name not in loaded:
+            loaded[name] = loaders[name]()
+        return loaded[name]
+
+    methods = {name: (lambda name=name: get(name)) for name in loaders}
+
+    hybrid = config["retrieval"]["hybrid"]
+    if all(name in loaders for name in hybrid["methods"]):
+        methods["hybride"] = lambda: HybridRetriever(
+            [get(name) for name in hybrid["methods"]],
+            rrf_k=hybrid["rrf_k"],
+            depth=config["evaluation"]["depth"],
+        )
     return methods
 
 
@@ -50,15 +75,21 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--methods", nargs="+", choices=sorted(methods), default=sorted(methods))
+    parser.add_argument(
+        "--questions",
+        type=Path,
+        default=project_path(settings["questions_path"]),
+        help="fichier de questions (par défaut celui de config.yaml)",
+    )
     args = parser.parse_args()
 
-    questions_path = project_path(settings["questions_path"])
-    if not questions_path.exists():
-        print(f"Questions introuvables : {questions_path}\nLancer scripts/build_eval_set.py")
+    if not args.questions.exists():
+        print(f"Questions introuvables : {args.questions}\nLancer scripts/build_eval_set.py")
         return 1
-    questions = pd.read_json(questions_path, lines=True)
+    questions = pd.read_json(args.questions, lines=True)
     relevance = LabelRelevance(load_processed(project_path(config["data"]["processed_path"])))
-    print(f"{len(questions)} questions, {len(relevance.labels)} accidents jugeables\n")
+    print(f"{len(questions)} questions ({args.questions.name}), ", end="")
+    print(f"{len(relevance.labels)} accidents jugeables\n")
 
     details = []
     for name in args.methods:
@@ -77,13 +108,15 @@ def main() -> int:
     )
     summary.loc["hasard", "recouvrement@10"] = random_baseline(questions, relevance)
 
+    # Un fichier de résultats par jeu de questions : evaluation_recherche_questions.csv...
     results_dir = project_path(settings["results_dir"])
     results_dir.mkdir(parents=True, exist_ok=True)
-    summary.round(4).to_csv(results_dir / "evaluation_recherche.csv")
-    detail.to_csv(results_dir / "evaluation_recherche_detail.csv", index=False)
+    stem = f"evaluation_recherche_{args.questions.stem}"
+    summary.round(4).to_csv(results_dir / f"{stem}.csv")
+    detail.to_csv(results_dir / f"{stem}_detail.csv", index=False)
 
     print("\n" + summary.round(3).to_string(na_rep="-"))
-    print(f"\nRésultats enregistrés dans {results_dir}")
+    print(f"\nRésultats enregistrés dans {results_dir}/{stem}*.csv")
     print(
         "MRR et rappel@k : l'accident d'origine est-il retrouvé, et à quel rang ?\n"
         "nDCG@10 et recouvrement@10 : les 10 premiers accidents ont-ils des labels proches ?\n"

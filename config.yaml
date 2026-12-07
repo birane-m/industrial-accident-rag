@@ -16,6 +16,9 @@ retrieval:
     k1: 1.5     # saturation des répétitions d'un mot (valeurs usuelles : 1,2 à 2)
     b: 0.75     # pénalisation des longs documents (0 : aucune, 1 : complète)
     index_dir: data/index/bm25
+  hybrid:
+    methods: [bm25, bge-m3]  # méthodes fusionnées par RRF
+    rrf_k: 60                # constante de la formule 1 / (k + rang)
 
 embeddings:
   ollama_host: http://localhost:11434

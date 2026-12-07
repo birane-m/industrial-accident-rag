@@ -22,21 +22,42 @@ SYSTEM_PROMPT = (
     "Tu aides à construire un jeu de test pour un moteur de recherche d'accidents industriels."
 )
 
+# Version 2 de la consigne. La version 1 interdisait « les causes » de façon abstraite : sur
+# 100 questions, 19 donnaient pourtant la cause de l'accident (« chariot non mis à la terre »,
+# « quantité supérieure à la capacité prévue »...). La version 2 liste des interdits concrets,
+# tirés de ces erreurs, et donne un exemple de bonne et de mauvaise description.
 USER_PROMPT = """Voici le récit d'un accident industriel.
 
 Récit : {narrative}
 
 Écris la description qu'un ingénieur sécurité aurait pu taper AVANT cet accident, au moment de
 préparer l'opération ou l'activité en cours, pour savoir si des accidents similaires se sont
-déjà produits.
+déjà produits. Cet ingénieur ne sait pas ce qui va mal tourner : il connaît seulement
+l'activité, l'installation et les produits.
 
-Règles :
-- décris la situation de travail : l'activité ou l'opération, l'installation ou l'équipement,
-  la substance en jeu ;
-- ne raconte pas l'accident : ni ce qui s'est passé, ni ses conséquences, ni ses causes ;
-- pas de date, de lieu, de nom d'entreprise ni de numéro ;
-- emploie tes propres mots plutôt que ceux du récit, comme quelqu'un qui ne l'a pas lu ;
-- une ou deux phrases, 15 à 35 mots, en français.
+Décris uniquement :
+- l'activité ou l'opération (dépotage, maintenance, stockage, transport, mise en service...) ;
+- l'installation ou l'équipement concerné ;
+- la substance ou le matériau en jeu.
+
+N'écris jamais :
+- l'accident, ses conséquences ou sa cause ;
+- un défaut, une anomalie, une négligence ou une non-conformité, par exemple « sans
+  protection », « non mis à la terre », « mal positionné », « non conforme », « en mauvais
+  état », « fissuré », « surchargé », « au-delà de la capacité » ;
+- un scénario de risque précis, par exemple « risque d'hydrolyse si de l'eau entre en
+  contact » ou « fuite possible entre le réacteur et la double enveloppe » ;
+- une date, un lieu, un nom d'entreprise, un chiffre ou une quantité.
+
+Emploie tes propres mots plutôt que ceux du récit. Une ou deux phrases, 15 à 35 mots, en
+français.
+
+Exemple, pour un récit où un flexible mal raccordé se désaccouple pendant le dépotage
+d'ammoniac d'un camion-citerne, et où le nuage toxique entraîne l'évacuation de l'usine :
+- bonne description : « Déchargement d'ammoniac liquide depuis un camion-citerne vers un
+  réservoir de stockage d'usine, à l'aide d'un flexible de transfert. »
+- mauvaise description : « Dépotage d'ammoniac avec un flexible mal raccordé, risque de nuage
+  toxique et d'évacuation. » Elle donne la cause et les conséquences.
 
 Réponds uniquement par la description, sans guillemets ni introduction."""
 

@@ -1,0 +1,13 @@
+,methode,mesure,ecart,ic_95,reel
+0,bge-m3,MRR,-0.205,[-0.280 ; -0.131],oui
+1,bge-m3,rappel@10,-0.150,[-0.240 ; -0.060],oui
+2,bge-m3,ndcg@10,-0.005,[-0.032 ; +0.022],non
+3,bge-m3,recouvrement@10,+0.003,[-0.020 ; +0.026],non
+4,hybride,MRR,-0.054,[-0.105 ; -0.004],oui
+5,hybride,rappel@10,+0.000,[-0.070 ; +0.070],non
+6,hybride,ndcg@10,+0.010,[-0.003 ; +0.023],non
+7,hybride,recouvrement@10,+0.014,[+0.001 ; +0.027],oui
+8,qwen3-embedding,MRR,-0.340,[-0.426 ; -0.258],oui
+9,qwen3-embedding,rappel@10,-0.290,[-0.390 ; -0.190],oui
+10,qwen3-embedding,ndcg@10,-0.030,[-0.056 ; -0.004],oui
+11,qwen3-embedding,recouvrement@10,-0.023,[-0.048 ; +0.000],non

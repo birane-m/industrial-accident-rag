@@ -1,0 +1,11 @@
+id,RR bm25,RR bge-m3,question,accident d'origine
+q034,1.0,0.0,"Stockage de particules fines de bois dans un silo, dans un processus de dépotage continu de matériaux de fabrication.",Explosion dans un silo et incendie d’ateliers de menuiserie et transformation de bois massifs
+q083,1.0,0.0,"Vidange d’une citerne contenant une solution de passivation, à l’aide d’un flexible, vers une fosse de collecte avant rejet dans le réseau des eaux pluviales.",Rejet d’hexaméthylène dans une usine chimique
+q066,1.0,0.02,"Mise en service d’un oxydeur dans un atelier de désulfurisation, avec régénération des amines, impliquant du gaz naturel.",Inflammation au niveau du pare-flamme du séparateur oxydeur thermique
+q097,1.0,0.02,Vidange automatique d’un barrage hydraulique pour gérer les niveaux d’eau dans un réseau fluvial. Contrôle du niveau d’eau par un capteur intégré dans le système de surveillance.,Incident sur un barrage
+q058,1.0,0.08,"Transport et élévation de déchets légers issus d’un nettoyeur, via un système d’élévateur et de transporteurs à chaîne, dans un silo externe. Matériaux en suspension ou en granulés.",Départ de feu dans un boisseau à déchets d’un silo de céréales.
+q032,0.09,1.0,"Maintenance d’une conduite de carburant dans une station-service, impliquant un système de distribution d’essence sans plomb 95.",Arrachement d’une conduite d’essence dans une station-service.
+q010,0.33,1.0,"Transport d’ammoniac liquide dans un wagon-citerne stationnant en gare, avec mise en place d’un périmètre de sécurité pour une opération de déchargement prévue.",Fuite d’ammoniac sur un wagon-citerne.
+q065,0.33,1.0,"Maintenance d’une conduite métallique dans une installation d’extraction, impliquant un mélange aqueux à huile en circulation.",Fuite d’hydrocarbure sur un site d’extraction de pétrole
+q023,0.08,0.5,"Maintenance d’une canalisation d’eau potable de section 500 mm, réalisée dans un réseau de distribution urbain.",Rupture de canalisation d’eau potable.
+q084,0.05,0.25,"Stockage de produits chimiques dans un atelier de traitement de surface, avec des conteneurs pour des acides et des sels métalliques.",Incendie d’une usine de traitement de surface
