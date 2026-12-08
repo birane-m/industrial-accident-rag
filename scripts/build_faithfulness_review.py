@@ -21,7 +21,11 @@ import pandas as pd
 
 from accident_rag.config import load_config, project_path
 from accident_rag.data import load_processed
-from accident_rag.evaluation.faithfulness import review_markdown, split_claims
+from accident_rag.evaluation.faithfulness import (
+    cited_sources_text,
+    review_markdown,
+    split_claims,
+)
 from accident_rag.generation import OllamaGenerator
 from accident_rag.indexing import format_duration
 from accident_rag.pipeline import RAGPipeline, accident_record
@@ -82,8 +86,16 @@ def main() -> int:
     sections = [
         "# Relecture de la fidélité des réponses",
         "",
-        "Pour chaque affirmation de la grille, vérifier qu'elle figure dans les accidents cités.",
-        "Verdict : S (soutenue), P (partiellement soutenue), N (non soutenue).",
+        "Pour chaque affirmation de la grille, vérifier qu'elle figure dans les accidents cités",
+        "(récit et labels du BARPI), puis noter le verdict :",
+        "",
+        "- **S** (soutenue) : le contenu est écrit dans le récit ou les labels. Une mesure qui est",
+        "  l'inverse direct d'une cause écrite compte comme S (cause « sur-remplissage », mesure",
+        "  « ne pas dépasser la capacité »).",
+        "- **P** (partiellement soutenue) : l'essentiel figure dans les accidents, mais un détail",
+        "  est inexact ou ajouté, une citation est fausse parmi plusieurs, ou il s'agit d'une",
+        "  déduction tirée d'un fait du récit (« vérifier l'étanchéité » après une fuite).",
+        "- **N** (non soutenue) : le contenu est absent des accidents cités ou contredit par eux.",
         "",
     ]
     for record in records:
@@ -98,6 +110,7 @@ def main() -> int:
     else:
         rows = []
         for record in records:
+            provided = {n: accident_record(by_number.loc[n]) for n in record["accidents"]}
             for number, claim in enumerate(split_claims(record["text"]), start=1):
                 cited = [int(n) for n in claim["citations"].split()]
                 invented = [n for n in cited if n not in record["accidents"]]
@@ -105,13 +118,16 @@ def main() -> int:
                     {
                         "id": record["id"],
                         "num": number,
+                        "question": record["question"],
                         "partie": claim["partie"],
                         "affirmation": claim["affirmation"],
+                        "verdict": "",
+                        "commentaire": "",
+                        # Récits des accidents cités, pour vérifier sans changer de fichier.
+                        "recits_cites": cited_sources_text(claim["citations"], provided),
                         "citations": claim["citations"],
                         "suggestion": "oui" if claim["suggestion"] else "non",
                         "citations_inventees": " ".join(str(n) for n in invented),
-                        "verdict": "",
-                        "commentaire": "",
                     }
                 )
         pd.DataFrame(rows).to_csv(grid_path, index=False)

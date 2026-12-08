@@ -40,8 +40,29 @@ def test_pistes_marquees_comme_suggestions():
     assert claims[-1]["citations"] == ""
 
 
-def test_reponse_sans_puce():
+def test_reponse_sans_partie():
     assert split_claims("Aucun accident ne correspond.") == []
+
+
+def test_lignes_sans_puce():
+    text = "**Accidents similaires** :\nFuite sur une purge [ARIA 1].\nRenversement [ARIA 2]."
+    assert [c["affirmation"] for c in split_claims(text)] == [
+        "Fuite sur une purge [ARIA 1].",
+        "Renversement [ARIA 2].",
+    ]
+
+
+def test_paragraphe_apres_le_titre():
+    text = "**Accidents similaires** : Incendie [ARIA 6803]. Feu dans un dépôt [ARIA 22166]."
+    claims = split_claims(text)
+    assert [c["citations"] for c in claims] == ["6803", "22166"]
+
+
+def test_liste_separee_par_points_virgules():
+    text = (
+        "**Causes récurrentes** : Rallonges défectueuses [ARIA 1] ; stockage mal encadré [ARIA 2]."
+    )
+    assert [c["citations"] for c in split_claims(text)] == ["1", "2"]
 
 
 def test_review_markdown():
@@ -50,3 +71,13 @@ def test_review_markdown():
     text = review_markdown(record, [accident])
     assert text.startswith("## q001 : dépotage")
     assert "[ARIA 32660] Fuite (18/12/2006)" in text
+
+
+def test_cited_sources_text():
+    from accident_rag.evaluation.faithfulness import cited_sources_text
+
+    accidents = {1: {"numero_aria": 1, "titre": "Fuite", "date": "01/01/2000", "contenu": "Récit."}}
+    text = cited_sources_text("1 99", accidents)
+    assert text.startswith("[ARIA 1] Fuite (01/01/2000)")
+    assert "[ARIA 99] absent des accidents fournis" in text
+    assert cited_sources_text("", accidents) == "(aucune citation)"
