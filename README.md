@@ -44,10 +44,28 @@ Chaque numéro renvoie à la fiche officielle de l'accident sur le site ARIA.
 
 ## Fonctionnement
 
-```text
-question ──► BM25 ─────────┐
-         └─► bge-m3 + FAISS ┴─► fusion RRF ──► 5 accidents ──► qwen3:4b-instruct ──► réponse
-                                                                                    + contrôle des citations
+```mermaid
+flowchart TB
+    subgraph prep["Préparation, une seule fois"]
+        xlsx[("aria.xlsx<br/>data.gouv.fr")] --> clean["Nettoyage<br/>53 957 récits"]
+        clean --> bm25idx[("Index BM25")]
+        clean --> emb["Embeddings bge-m3<br/>(Ollama)"] --> faiss[("Index FAISS")]
+    end
+
+    subgraph ask["Réponse à une question"]
+        api["API FastAPI<br/>/search · /ask"] --> q(["Question en français"])
+        q --> s1["Recherche BM25<br/>mots-clés"]
+        q --> s2["Recherche bge-m3<br/>sens"]
+        s1 --> rrf["Fusion RRF"]
+        s2 --> rrf
+        rrf --> top["5 accidents<br/>les plus proches"]
+        top --> llm["qwen3:4b-instruct<br/>(Ollama)"]
+        llm --> check{"Contrôle<br/>des citations"}
+        check --> out(["Réponse sourcée<br/>[ARIA n] + liens"])
+    end
+
+    bm25idx -.-> s1
+    faiss -.-> s2
 ```
 
 1. **Recherche par mots-clés** (`retrieval/bm25.py`) : BM25 avec racinisation Snowball
@@ -58,9 +76,10 @@ question ──► BM25 ─────────┐
    similarité cosinus.
 3. **Fusion** (`retrieval/hybrid.py`) : chaque accident reçoit la somme de 1 / (60 + rang)
    sur les deux listes. La fusion ne dépend que des rangs, donc pas de l'échelle des scores.
-4. **Génération** (`generation.py`) : la consigne impose trois parties (accidents
-   similaires, causes récurrentes, enseignements), une citation par phrase et une longueur
-   bornée, et sépare clairement les pistes du modèle de ce que disent les récits. Le mode
+4. **Génération** (`generation.py`) : la consigne impose trois parties appuyées sur les
+   récits (accidents similaires, causes récurrentes, enseignements), avec une citation par
+   phrase et une longueur bornée, puis des pistes complémentaires présentées comme des
+   suggestions du modèle. Le mode
    « réflexion » du modèle est désactivé.
 5. **Contrôle** (`pipeline.py`) : les numéros cités sont extraits de la réponse et comparés
    à ceux des accidents fournis ; un numéro absent est signalé comme inventé.
