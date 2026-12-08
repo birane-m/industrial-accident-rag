@@ -15,8 +15,8 @@ dist/
 .ruff_cache/
 .ipynb_checkpoints/
 
-# Fichiers intermédiaires LaTeX (le PDF final est copié dans docs/)
-docs/rapport/main.pdf
+# Rapport LaTeX (gardé en local)
+docs/rapport/
 *.aux
 *.log
 *.out

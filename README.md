@@ -238,7 +238,6 @@ scripts/                 points d'entrée en ligne de commande
 tests/                   tests Pytest (sans Ollama ni données)
 eval/, resultats/        jeu de test, annotations et résultats
 notebooks/               exploration des données
-docs/rapport/            rapport du projet (LaTeX)
 ```
 
 ## Données
