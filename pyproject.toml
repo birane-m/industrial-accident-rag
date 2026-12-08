@@ -13,10 +13,13 @@ dependencies = [
     "pystemmer>=3.1.0",
     "faiss-cpu>=1.16.1",
     "ollama>=0.6.5",
+    "fastapi>=0.165.2",
+    "uvicorn>=0.56.0",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "ipykernel>=7.4.0",
     "matplotlib>=3.11.2",
     "nbconvert>=7.17.2",

@@ -9,7 +9,7 @@ forme [ARIA 12345]. Deux garde-fous sont assurés par le code, pas par le modèl
 """
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 
 # Historique de la consigne :
 # - v1 : le modèle présentait des bonnes pratiques générales comme si elles venaient des
@@ -121,20 +121,31 @@ class OllamaGenerator:
             client = ollama.Client(host=host, timeout=timeout)
         self.client = client
 
+    def _request(self, messages: list[dict]) -> dict:
+        """Paramètres communs des appels au modèle (sans mode « réflexion »)."""
+        return {
+            "model": self.model,
+            "messages": messages,
+            "options": self.options,
+            "think": False,
+            "keep_alive": "10m",
+        }
+
+    def stream(self, messages: list[dict]) -> Iterator[str]:
+        """Produit la réponse morceau par morceau, dès que le modèle les écrit."""
+        for chunk in self.client.chat(**self._request(messages), stream=True):
+            yield chunk.message.content
+
     def generate(self, messages: list[dict], on_token: Callable[[str], None] | None = None) -> str:
-        """Génère la réponse.
+        """Génère la réponse complète.
 
-        on_token : si fourni, la réponse est reçue morceau par morceau et chaque morceau est
-        transmis à cette fonction dès son arrivée (pour l'afficher au fur et à mesure).
+        on_token : si fourni, chaque morceau est transmis à cette fonction dès son arrivée
+        (pour l'afficher au fur et à mesure).
         """
-        common = {"model": self.model, "messages": messages, "options": self.options}
-        common.update(think=False, keep_alive="10m")  # pas de mode « réflexion »
         if on_token is None:
-            return self.client.chat(**common).message.content
-
+            return self.client.chat(**self._request(messages)).message.content
         pieces = []
-        for chunk in self.client.chat(**common, stream=True):
-            piece = chunk.message.content
+        for piece in self.stream(messages):
             pieces.append(piece)
             on_token(piece)
         return "".join(pieces)

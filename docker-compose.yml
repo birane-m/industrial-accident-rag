@@ -1,0 +1,22 @@
+# Lance l'API dans un conteneur. Prérequis sur la machine :
+# - Ollama installé et lancé, avec les modèles bge-m3 et qwen3:4b-instruct ;
+# - les données préparées et les index construits dans data/ (voir le README).
+#
+#   docker compose up --build
+#   puis http://localhost:8000/docs
+services:
+  api:
+    build: .
+    # Le conteneur partage le réseau de la machine : il joint ainsi l'Ollama local à
+    # l'adresse localhost:11434, et l'API est servie directement sur le port 8000.
+    network_mode: host
+    environment:
+      OLLAMA_HOST: http://localhost:11434
+    volumes:
+      - ./data:/app/data:ro   # données et index, en lecture seule
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s   # le chargement des index prend quelques dizaines de secondes
+    restart: unless-stopped

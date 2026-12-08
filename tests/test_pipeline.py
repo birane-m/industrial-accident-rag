@@ -35,11 +35,9 @@ class FakeGenerator:
         self.answer = answer
         self.messages = None
 
-    def generate(self, messages, on_token=None):
+    def stream(self, messages):
         self.messages = messages
-        if on_token:
-            on_token(self.answer)
-        return self.answer
+        yield from self.answer.split("|")  # « | » sépare les morceaux de la réponse
 
 
 def test_reponse_et_citations(accidents):
@@ -81,7 +79,22 @@ def test_sources_avec_liens(accidents):
 
 def test_affichage_progressif(accidents):
     received = []
-    RAGPipeline(FixedRetriever([10]), FakeGenerator("texte"), accidents).answer(
+    RAGPipeline(FixedRetriever([10]), FakeGenerator("Fuite |[ARIA 10]."), accidents).answer(
         "q", on_token=received.append
     )
-    assert received == ["texte"]
+    assert received == ["Fuite ", "[ARIA 10]."]
+
+
+def test_evenements_du_flux(accidents):
+    pipeline = RAGPipeline(FixedRetriever([10, 30]), FakeGenerator("A |[ARIA 99]|"), accidents)
+    events = list(pipeline.stream("q"))
+    # le dernier morceau, vide, n'est pas envoyé
+    assert [e["type"] for e in events] == ["accidents", "texte", "texte", "fin"]
+    assert [a["numero_aria"] for a in events[0]["accidents"]] == [10, 30]
+    assert events[-1]["citations_inventees"] == [99]
+    assert set(events[-1]["durees"]) == {"recherche", "generation"}
+
+
+def test_k_par_question(accidents):
+    pipeline = RAGPipeline(FixedRetriever([10, 20, 30]), FakeGenerator("ok"), accidents, k=5)
+    assert len(pipeline.answer("q", k=1).accidents) == 1

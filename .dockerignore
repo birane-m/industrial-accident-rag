@@ -1,0 +1,17 @@
+# Fichiers inutiles à l'image : ils alourdiraient la construction sans servir à l'API.
+data/
+.venv/
+.git/
+.github/
+docs/
+notebooks/
+eval/
+resultats/
+tests/
+scripts/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.xlsx
+.env
