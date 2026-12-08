@@ -1,0 +1,2 @@
+# Les notebooks ne comptent pas dans les statistiques de langage de GitHub.
+*.ipynb linguist-documentation
